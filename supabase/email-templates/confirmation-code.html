@@ -1,0 +1,81 @@
+<!-- Supabase → Authentication → Emails → Templates → « Confirm signup »
+     Sujet conseillé : Votre code de confirmation Ahmed El Jariri : {{ .Token }} -->
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Votre code Ahmed El Jariri</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#ECE8DB;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ECE8DB;">
+      <tr>
+        <td align="center" style="padding:40px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background-color:#FFFFFF;">
+            <!-- En-tête vert -->
+            <tr>
+              <td align="center" style="background-color:#0A2415;padding:36px 24px 30px;">
+                <div style="font-family:Georgia,'Times New Roman',serif;font-size:30px;letter-spacing:1px;color:#F3EAD6;">
+                  Ahmed El Jariri
+                </div>
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:4px;text-transform:uppercase;color:#DCB468;margin-top:8px;">
+                  Perfumes
+                </div>
+              </td>
+            </tr>
+            <!-- Filet doré -->
+            <tr>
+              <td style="height:3px;background-color:#C9A052;line-height:3px;font-size:0;">&nbsp;</td>
+            </tr>
+            <!-- Contenu -->
+            <tr>
+              <td align="center" style="padding:44px 36px 12px;">
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#7D5431;">
+                  Bienvenue
+                </div>
+                <h1 style="margin:14px 0 0;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.3;color:#0A2415;">
+                  Confirmez votre adresse e-mail
+                </h1>
+                <p style="margin:18px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#4D6155;">
+                  Merci d'avoir rejoint Ahmed El Jariri. Saisissez ce code sur le site pour activer votre compte :
+                </p>
+              </td>
+            </tr>
+            <!-- Code -->
+            <tr>
+              <td align="center" style="padding:24px 36px 8px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" style="border:1px solid #C9A052;background-color:#F7F5EF;padding:18px 34px;">
+                      <span style="font-family:Georgia,'Times New Roman',serif;font-size:38px;letter-spacing:12px;color:#0A2415;">{{ .Token }}</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:14px 36px 40px;">
+                <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#4D6155;">
+                  Ce code est valable pendant une heure.<br />
+                  Si vous n'êtes pas à l'origine de cette inscription, ignorez simplement cet e-mail.
+                </p>
+              </td>
+            </tr>
+            <!-- Pied -->
+            <tr>
+              <td align="center" style="background-color:#F7F5EF;border-top:1px solid #DDD8C9;padding:22px 24px;">
+                <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#4D6155;">
+                  Une question ? Écrivez-nous :
+                  <a href="mailto:ahmedeljariri.infos@gmail.com" style="color:#18442B;text-decoration:underline;">ahmedeljariri.infos@gmail.com</a>
+                </p>
+                <p style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#4D6155;">
+                  © Ahmed El Jariri Perfumes
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
