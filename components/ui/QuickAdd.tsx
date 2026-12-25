@@ -27,8 +27,7 @@ export const cartItem = (product: Product, choice: string | null = null): Omit<C
 /** Fait voler la photo du produit depuis le bouton jusqu'à l'icône du panier de l'en-tête. */
 export function flyToCart(from: HTMLElement, imageUrl: string | null, onArrive: () => void) {
   const target = document.getElementById("header-cart");
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!target || reduce) {
+  if (!target) {
     onArrive();
     return;
   }

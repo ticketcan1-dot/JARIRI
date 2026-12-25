@@ -23,7 +23,8 @@ const COLOR_VARS = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [`-
 
 /**
  * Ouverture de l'accueil : le film avance avec le défilement et montre une collection par scène.
- * Sans film possible (animations réduites, vieux téléphone) : la première image reste, les collections suivent dessous.
+ * Le film suit le doigt, il ne bouge pas tout seul : il marche aussi quand l'iPhone a « Réduire les animations ».
+ * Sans WebGL, il est dessiné plus simplement ; sur un très vieux téléphone, la première image reste.
  */
 export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
   const { add } = useCart();
@@ -34,7 +35,7 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const captions = useRef<HTMLOListElement>(null);
   const [ready, setReady] = useState(false);
-  const [mode, setMode] = useState<"film" | "still">("film");
+  const [mode, setMode] = useState<"film" | "simple" | "still">("film");
   const [active, setActive] = useState<string | null>(SCENES[0].key);
 
   useEffect(() => {
@@ -42,9 +43,15 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
     let player: any;
     let closed = false;
     const cleanups: (() => void)[] = [];
+    const fail = () => {
+      if (closed) return;
+      setReady(false);
+      setMode(mode === "film" ? "simple" : "still");
+    };
 
     (async () => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.createImageBitmap) return setMode("still");
+      if (mode === "still") return;
+      if (!window.createImageBitmap) return setMode("still");
       const { default: Player } = await import("./player");
       const box = root.current;
       const view = stage.current;
@@ -63,12 +70,14 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
           poster: poster.current,
           logo: logo.current,
           captions: captions.current,
+          simple: mode === "simple",
+          onFail: fail,
           onReady: () => setReady(true),
           onMove: (shown: number) => paint(shown),
           coarse: Boolean(network?.saveData || /2g/.test(network?.effectiveType || "")),
         });
       } catch {
-        return setMode("still");
+        return fail();
       }
 
       const progressNow = () => {
@@ -141,7 +150,7 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
       cleanups.forEach((c) => c());
       player?.dispose();
     };
-  }, []);
+  }, [mode]);
 
   const jump = (i: number) => {
     const box = root.current;
@@ -183,7 +192,7 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
             style={{ "--left": left, "--top": top, "--right": right, "--bottom": bottom, "--tall": 16 / 9 } as React.CSSProperties}
           />
         </div>
-        <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+        <canvas key={mode} ref={canvas} className={styles.canvas} aria-hidden="true" />
         <div className={styles.shade} aria-hidden="true" />
         <div className={styles.veil} aria-hidden="true" />
 
@@ -199,7 +208,7 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
             const on = active === scene.key;
             const { product } = scene;
             return (
-              <li key={scene.key} className={styles.scene} data-on={on || undefined}>
+              <li key={scene.key} data-key={scene.key} className={styles.scene} data-on={on || undefined}>
                 <h2>{scene.name}</h2>
                 {product && (
                   <Link href={`/produit/${product.slug}`} className={styles.dish} tabIndex={on ? 0 : -1}>

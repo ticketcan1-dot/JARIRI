@@ -6,7 +6,7 @@ import { CartProvider } from "@/lib/cart";
 
 export function Providers({ perfumes, children }: { perfumes: string[]; children: React.ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <PerfumesProvider value={perfumes}>
         <CartProvider>{children}</CartProvider>
       </PerfumesProvider>
