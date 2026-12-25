@@ -59,14 +59,16 @@ export default class Film {
         }
     }
 
-    /** Prepares the images around `x`, in the direction of the movement. */
+    /** Prepares the images around `x`, in the direction of the movement; when the film goes fast, only one out of two or three. */
     prepare(x) {
         const direction = x >= this.last ? 1 : -1;
+        this.pace = Math.max(Math.abs(x - this.last), (this.pace || 0) * 0.85);
         this.last = x;
-        const base = direction > 0 ? Math.floor(x) : Math.ceil(x);
+        const step = this.pace > 3 ? 3 : this.pace > 1.8 ? 2 : 1;
+        const near = direction > 0 ? Math.floor(x) : Math.ceil(x), base = near - (((near % step) + step) % step);
         const wanted = [];
-        for (let k = 0; k < 9; k++) wanted.push(base + k * direction);
-        wanted.push(base - direction, base - 2 * direction);
+        for (let k = 0; k < 9; k++) wanted.push(base + k * step * direction);
+        wanted.push(base - step * direction, base - 2 * step * direction);
         if (this.queue.length) this.hurry(wanted);
         for (const i of wanted) {
             if (this.decoding.size >= 4) break;
@@ -76,7 +78,7 @@ export default class Film {
         }
         if (this.bitmaps.size > 18) {
             for (const [i, bitmap] of this.bitmaps) {
-                if (Math.abs(i - x) > 14) {
+                if (Math.abs(i - x) > (step > 1 ? 28 : 14) || (i - x) * direction < -8) {
                     bitmap.close();
                     this.bitmaps.delete(i);
                 }
@@ -97,6 +99,13 @@ export default class Film {
         const place = Math.max(0, Math.min(COUNT - 1, x)), i = Math.min(COUNT - 2, Math.floor(place));
         this.prepare(place);
         if (this.bitmaps.has(i) && this.bitmaps.has(i + 1)) return [i, i + 1, place - i];
+        // One of them is missing: between two close neighbours, the film still glides (further apart, the picture would look double)
+        let low = -1, high = COUNT;
+        for (const k of this.bitmaps.keys()) {
+            if (k <= place && k > low) low = k;
+            if (k > place && k < high) high = k;
+        }
+        if (low >= 0 && high < COUNT && high - low <= 2) return [low, high, (place - low) / (high - low)];
         let best = -1;
         for (const k of this.bitmaps.keys()) if (best < 0 || Math.abs(k - place) < Math.abs(best - place)) best = k;
         return [best, best, 0];

@@ -11,7 +11,7 @@ import { useCart } from "@/lib/cart";
 import { BRAND } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
-import { LENGTH, SCENES, openAt, progressAt, sceneAt, timeAt } from "./timeline";
+import { LENGTH, SCENES, openAt, progressAt, restAt, sceneAt, timeAt } from "./timeline";
 import styles from "./Hero.module.css";
 
 export type FilmScene = { key: string; name: string; href: string; count: number; product: Product | null };
@@ -50,29 +50,63 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
       const view = stage.current;
       if (closed || !box || !view) return;
       const network = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      // Les textes et le logo suivent l'image affichée, pas le doigt : tout bouge ensemble
+      const paint = (progress: number) => {
+        const set = (name: string, value: number) => view.style.setProperty(name, value.toFixed(3));
+        set("--away", Math.min(1, (progress * LENGTH) / 24));
+        set("--open", openAt(timeAt(progress)));
+        set("--end", Math.max(0, 1 - ((1 - progress) * LENGTH) / 24));
+        setActive(sceneAt(progress));
+      };
       try {
         player = new Player(canvas.current, {
           poster: poster.current,
           logo: logo.current,
           captions: captions.current,
           onReady: () => setReady(true),
+          onMove: (shown: number) => paint(shown),
           coarse: Boolean(network?.saveData || /2g/.test(network?.effectiveType || "")),
         });
       } catch {
         return setMode("still");
       }
 
-      const onScroll = () => {
+      const progressNow = () => {
         const r = box.getBoundingClientRect();
-        const progress = Math.min(1, Math.max(0, -r.top / (r.height - view.offsetHeight)));
-        player.setProgress(progress);
-        const set = (name: string, value: number) => view.style.setProperty(name, value.toFixed(3));
-        set("--away", Math.min(1, (progress * LENGTH) / 30));
-        set("--open", openAt(timeAt(progress)));
-        set("--end", Math.max(0, 1 - ((1 - progress) * LENGTH) / 30));
-        setActive(sceneAt(progress));
+        return -r.top / (r.height - view.offsetHeight);
       };
+      const onScroll = () => player.setProgress(Math.min(1, Math.max(0, progressNow())));
       onScroll();
+      player.shown = player.progress; // page rouverte au milieu du film : pas de retour en arrière
+      paint(player.progress);
+
+      // Doigt levé entre deux produits : la page finit le chemin toute seule jusqu'au suivant
+      let last = window.scrollY;
+      let direction = 1;
+      let fingers = 0;
+      let timer = 0;
+      const settle = () => {
+        const progress = progressNow();
+        if (fingers || progress <= 0 || progress >= 1) return;
+        const target = restAt(progress, direction);
+        if (target !== null) window.scrollTo({ top: box.offsetTop + target * (box.offsetHeight - view.offsetHeight), behavior: "smooth" });
+      };
+      const wait = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(settle, 110);
+      };
+      const onMove = () => {
+        if (Math.abs(window.scrollY - last) > 1) direction = window.scrollY > last ? 1 : -1;
+        last = window.scrollY;
+        onScroll();
+        wait();
+      };
+      const onTouch = (e: TouchEvent) => {
+        fingers = e.touches.length;
+        if (!fingers) wait();
+      };
+      const touches = ["touchstart", "touchend", "touchcancel"] as const;
+      for (const name of touches) window.addEventListener(name, onTouch, { passive: true });
       const visible = new IntersectionObserver(([entry]) => (entry.isIntersecting && !document.hidden ? player.start() : player.stop()));
       visible.observe(box);
       const size = new ResizeObserver(() => {
@@ -88,13 +122,15 @@ export function FilmHero({ scenes }: { scenes: FilmScene[] }) {
       const onPointer = (e: PointerEvent) => {
         if (e.pointerType === "mouse") player.setTilt((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
       };
-      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("scroll", onMove, { passive: true });
       window.addEventListener("pointermove", onPointer, { passive: true });
       document.addEventListener("visibilitychange", onVisibility);
       cleanups.push(() => {
         visible.disconnect();
         size.disconnect();
-        window.removeEventListener("scroll", onScroll);
+        window.clearTimeout(timer);
+        window.removeEventListener("scroll", onMove);
+        for (const name of touches) window.removeEventListener(name, onTouch);
         window.removeEventListener("pointermove", onPointer);
         document.removeEventListener("visibilitychange", onVisibility);
       });

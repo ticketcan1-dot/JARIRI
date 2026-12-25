@@ -13,8 +13,8 @@ const LAST = TIMES.at(-1) || 0;
 export const SCENES = content.SCENES.map((scene, i, { length }) => ({ ...scene, hold: [i ? Math.min(scene.hold[0], LAST) : 0, i < length - 1 ? Math.min(scene.hold[1], LAST) : LAST] }));
 
 /**
- * How far to scroll (in hundredths of a screen height) to reach a second of the video. A product stays for at least
- * 60 of them, whatever its scene lasts; the passage to the next one goes a little faster.
+ * How far to scroll (in hundredths of a screen height) to reach a second of the video. Short on purpose: one movement
+ * of the finger leads from a product to the next one (see `restAt`), and the player gives the film its calm pace.
  */
 function pace() {
     if (PACE) return PACE;
@@ -24,8 +24,8 @@ function pace() {
         if (time - from > 0.04) marks.push([at + Math.max(least, (time - from) * speed), time]);
     };
     SCENES.forEach(({ hold: [from, to] }, i) => {
-        go(from, 30, 36);
-        go(to, 34, i ? 60 : 72);
+        go(from, 13, 36);
+        go(to, 0, i ? 24 : 14);
     });
     if (!SCENES.length) go(LAST, 30, 0);
     return marks.length > 1 ? marks : [[0, 0], [100, 1]];
@@ -61,6 +61,20 @@ export function imageAt(time) {
     let i = 0;
     while (i < TIMES.length - 2 && TIMES[i + 1] <= time) i++;
     return i + clamp((time - TIMES[i]) / (TIMES[i + 1] - TIMES[i]));
+}
+
+/**
+ * Between two products, where the page goes by itself when the finger stops: to the next product in the direction of
+ * the movement. Null on a product: there, the visitor stays where they are.
+ */
+export function restAt(progress, direction) {
+    const time = timeAt(progress);
+    for (let i = 1; i < SCENES.length; i++) {
+        const before = SCENES[i - 1].hold, after = SCENES[i].hold;
+        if (time <= before[1] + 0.02 || time >= after[0] - 0.02) continue;
+        return direction < 0 ? mix(progressAt(before[1]), progressAt(before[0]), 0.35) : mix(progressAt(after[0]), progressAt(after[1]), 0.35);
+    }
+    return null;
 }
 
 /** The scene whose caption is on screen, or null. */

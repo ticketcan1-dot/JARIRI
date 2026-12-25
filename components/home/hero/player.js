@@ -10,6 +10,8 @@ const PAIRS = FRAMES.length - 1;
 const END = FRAMES.at(-1) / FPS;
 const BREATH = [0.4, 7]; // while nobody scrolls, the first 0.4 second goes and comes back, once every 7 seconds
 
+const PULL = 7.5; // how firmly the film follows the scroll
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** From one place of the picture to another: the size grows evenly, as when a camera comes closer. `hold`: the part that moves straight (0 centre, 0.5 right side). */
 const travel = (a, b, t, hold) => {
@@ -23,16 +25,18 @@ const travel = (a, b, t, hold) => {
  * exactly on it. `captions` is the list of the captions, one per scene: on phones the products stand above them.
  */
 export default class Player {
-    constructor(canvas, { poster, logo, captions, coarse, onReady }) {
+    constructor(canvas, { poster, logo, captions, coarse, onReady, onMove }) {
         this.canvas = canvas;
         this.poster = poster;
         this.logo = logo;
         this.captions = captions;
         this.onReady = onReady;
+        this.onMove = onMove;
         this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
         if (!this.gl) throw new Error('WebGL2');
         this.progress = 0; // where the scroll is
         this.shown = 0; // where the picture is (it follows, smoothly)
+        this.speed = 0;
         this.rests = 0; // 1 while nobody scrolls, at the top of the page
         this.clocked = 0;
         this.tilt = [0, 0];
@@ -191,8 +195,7 @@ export default class Player {
         this.time = now;
         if (this.lost || !this.w) return;
 
-        this.shown += (this.progress - this.shown) * (1 - Math.exp(-dt * 11));
-        if (Math.abs(this.progress - this.shown) < 0.00002) this.shown = this.progress;
+        this.follow(dt);
         this.tilt = this.tilt.map((v, i) => v + (this.tiltTarget[i] - v) * (1 - Math.exp(-dt * 4)));
 
         // At the top of the page, the film breathes while nobody scrolls
@@ -221,6 +224,21 @@ export default class Player {
             this.announced = true;
             this.onReady?.();
         }
+    }
+
+    /** The film follows the scroll like a camera on rails: it starts and stops gently, and never races, even after a big swipe. */
+    follow(dt) {
+        const before = this.shown;
+        for (let left = dt; left > 0; left -= 1 / 120) {
+            const step = Math.min(left, 1 / 120), way = this.progress - this.shown, top = 0.42 + 0.8 * Math.max(0, Math.abs(way) - 0.4);
+            this.speed = clamp(this.speed + (way * PULL * PULL - this.speed * 2 * PULL) * step, -top, top);
+            this.shown = clamp(this.shown + this.speed * step);
+        }
+        if (Math.abs(this.progress - this.shown) < 0.0001 && Math.abs(this.speed) < 0.002) {
+            this.shown = this.progress;
+            this.speed = 0;
+        }
+        if (this.shown !== before) this.onMove?.(this.shown);
     }
 
     texture(i) {
